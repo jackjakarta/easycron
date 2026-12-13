@@ -3,9 +3,10 @@
 import { auth } from '@/auth';
 import { checkPermissions, getUser } from '@/auth/utils';
 import { dbInsertJob } from '@/db/functions/job';
+import { dbGetProjectById } from '@/db/functions/project';
 import { headers } from 'next/headers';
 
-import { type JobFormData } from '../../projects/[projectId]/schemas';
+import { jobFormSchema, type JobFormData } from '../../projects/[projectId]/schemas';
 
 export async function createJobInOrganizationAction({
   job,
@@ -38,9 +39,24 @@ export async function createJobInOrganizationAction({
       throw new Error('You do not have permission to create a job in this organization');
     }
 
-    const newJob = await dbInsertJob({
-      ...job,
+    const parsed = jobFormSchema.safeParse(job);
+
+    if (!parsed.success) {
+      throw new Error(parsed.error.issues[0]?.message ?? 'Invalid job data');
+    }
+
+    const project = await dbGetProjectById({
       projectId,
+      organizationId: activeOrganization.id,
+    });
+
+    if (project === undefined) {
+      throw new Error('Project not found');
+    }
+
+    const newJob = await dbInsertJob({
+      ...parsed.data,
+      projectId: project.id,
       userId: user.id,
       organizationId: activeOrganization.id,
       nextRunAt: new Date(),

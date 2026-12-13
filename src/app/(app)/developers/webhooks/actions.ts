@@ -1,12 +1,12 @@
 'use server';
 
 import { checkPermissions, getUser } from '@/auth/utils';
+import { dbGetProjectById } from '@/db/functions/project';
 import { dbInsertWebhookEndpoint } from '@/db/functions/webhook';
-import { type InsertWebhookEndpointModel } from '@/db/schema';
 
-export async function createWebhookEndpointAction(
-  data: Omit<InsertWebhookEndpointModel, 'userId' | 'organizationId'>,
-) {
+import { webhookEndpointSchema, type WebhookEndpointFormData } from './schemas';
+
+export async function createWebhookEndpointAction(input: WebhookEndpointFormData) {
   const user = await getUser();
 
   const hasPermission = await checkPermissions({
@@ -20,6 +20,22 @@ export async function createWebhookEndpointAction(
 
   if (!hasPermission) {
     throw new Error('You do not have permission to create a job in this organization');
+  }
+
+  const parsed = webhookEndpointSchema.safeParse(input);
+
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Invalid webhook endpoint');
+  }
+
+  const data = parsed.data;
+  const project = await dbGetProjectById({
+    projectId: data.projectId,
+    organizationId: user.organizationId,
+  });
+
+  if (project === undefined) {
+    throw new Error('Project not found');
   }
 
   const endpoint = await dbInsertWebhookEndpoint({

@@ -8,9 +8,9 @@ import { dbGetWebhookEndpointsForEvent, dbInsertWebhookEvent } from '@/db/functi
 import { executionTable, type ExecutionStatus } from '@/db/schema';
 import { type RunJobPayload } from '@/queue/queue';
 import { getOrgActiveSubscriptionApi } from '@/stripe/subscription';
-import { executeHttp } from '@/utils/http';
-import { betterFetch } from '@better-fetch/fetch';
+import { executeHttp, outboundDispatcher } from '@/utils/http';
 import { Job } from 'bullmq';
+import { request } from 'undici';
 
 import { sleep } from './utils';
 
@@ -122,7 +122,8 @@ export async function runOnce(bull: Job<RunJobPayload>) {
 
       await Promise.all(
         webhookEndpoints.map((endpoint) =>
-          betterFetch(endpoint.url, {
+          request(endpoint.url, {
+            dispatcher: outboundDispatcher,
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -135,12 +136,14 @@ export async function runOnce(bull: Job<RunJobPayload>) {
               payload,
             }),
             signal: AbortSignal.timeout(2000),
-          }).catch((err) => {
-            console.error(
-              `Failed to deliver webhook to endpoint ${endpoint.id} for job ${jobRow.id}:`,
-              err,
-            );
-          }),
+          })
+            .then((res) => res.body.dump())
+            .catch((err) => {
+              console.error(
+                `Failed to deliver webhook to endpoint ${endpoint.id} for job ${jobRow.id}:`,
+                err,
+              );
+            }),
         ),
       );
 

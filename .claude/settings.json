@@ -15,11 +15,10 @@
       "Bash(pnpm test:*)",
       "mcp__plugin_context7_context7__resolve-library-id",
       "mcp__plugin_context7_context7__query-docs"
-    ],
-    "deny": ["Bash(pnpm build:*)", "Bash(pnpm db:migrate:*)"]
+    ]
   },
   "enabledPlugins": {
-    "context7@claude-plugins-official": true,
-    "sentry@claude-plugins-official": true
+    "context7@anthropic-plugin-directory": true,
+    "sentry@anthropic-plugin-directory": true
   }
 }

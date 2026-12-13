@@ -1,11 +1,15 @@
 import { httpMethodSchema } from '@/db/schema';
 import { validCronSchema } from '@/utils/cron';
+import { isAllowedTargetUrl, TARGET_URL_ERROR_MESSAGE } from '@/utils/url-guard';
 import { z } from 'zod';
 
 export const requestBodySchema = z
   .object({
     name: z.string().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
-    url: z.url('Invalid URL').max(2000, 'URL must be at most 2000 characters'),
+    url: z
+      .url('Invalid URL')
+      .max(2000, 'URL must be at most 2000 characters')
+      .refine(isAllowedTargetUrl, TARGET_URL_ERROR_MESSAGE),
     httpMethod: httpMethodSchema,
     scheduleCron: validCronSchema,
     timezone: z

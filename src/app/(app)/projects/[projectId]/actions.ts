@@ -17,7 +17,7 @@ import { encryptSecret } from '@/utils/crypto';
 import { createHmacSigningKey } from '@/utils/hmac';
 import { occurrenceJobId } from '@/utils/job';
 
-import { type JobFormData } from './schemas';
+import { jobFormSchema, type JobFormData } from './schemas';
 
 export async function runJobNowAction({ jobId }: { jobId: string }) {
   const user = await getUser();
@@ -42,7 +42,7 @@ export async function runJobNowAction({ jobId }: { jobId: string }) {
 }
 
 export async function createJobAction({
-  data,
+  data: input,
   projectId,
 }: {
   data: JobFormData;
@@ -68,6 +68,23 @@ export async function createJobAction({
     };
   }
 
+  const parsed = jobFormSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Invalid job data',
+      code: 400,
+    };
+  }
+
+  const data = parsed.data;
+  const project = await dbGetProjectById({ projectId, organizationId });
+
+  if (project === undefined) {
+    return { success: false, error: 'Project not found', code: 404 };
+  }
+
   if (subscription.type === 'free') {
     const jobsCount = await dbGetJobCountByOrganizationId({ organizationId });
 
@@ -78,7 +95,7 @@ export async function createJobAction({
 
   const newJob = await dbInsertJob({
     ...data,
-    projectId,
+    projectId: project.id,
     userId: user.id,
     organizationId,
     nextRunAt: new Date(),
@@ -154,7 +171,13 @@ export async function deleteJobAction({ jobId }: { jobId: string }) {
   return deletedJob;
 }
 
-export async function updateJobAction({ jobId, data }: { jobId: string; data: JobFormData }) {
+export async function updateJobAction({
+  jobId,
+  data: input,
+}: {
+  jobId: string;
+  data: JobFormData;
+}) {
   const user = await getUser();
 
   const hasPermission = await checkPermissions({
@@ -174,6 +197,13 @@ export async function updateJobAction({ jobId, data }: { jobId: string; data: Jo
     };
   }
 
+  const parsed = jobFormSchema.safeParse(input);
+
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Invalid job data');
+  }
+
+  const data = parsed.data;
   const currentJob = await dbGetJobById({ jobId, organizationId: user.organizationId });
 
   if (currentJob === undefined) {

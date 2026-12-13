@@ -27,23 +27,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { eventTypeSchema, ProjectModel } from '@/db/schema';
+import { type ProjectModel } from '@/db/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { z } from 'zod';
 
 import { createWebhookEndpointAction } from './actions';
+import { webhookEndpointSchema, type WebhookEndpointFormData } from './schemas';
 
-const webhookEndpointSchema = z.object({
-  url: z.url('Please enter a valid URL'),
-  isActive: z.boolean().optional(),
-  enabledEventTypes: z.array(eventTypeSchema).min(1, 'Select at least one event type'),
-  projectId: z.uuid('Please enter a valid project ID'),
-});
-
-type FormData = z.infer<typeof webhookEndpointSchema>;
+type FormData = WebhookEndpointFormData;
 
 type CreateWebhookDialogProps = {
   trigger: React.ReactNode;
