@@ -98,6 +98,10 @@ services:
     networks: [edge]
     env_file:
       - .env
+    environment:
+      # The servers' own public IPs. Containers can reach host ports through them, bypassing the
+      # cloud firewall, so the worker must never call them for user jobs/webhooks.
+      OUTBOUND_BLOCKED_CIDRS: '91.99.69.235/32,2a01:4f8:1c1a:fe77::/64'
     logging: *default-logging
     deploy:
       replicas: 2
