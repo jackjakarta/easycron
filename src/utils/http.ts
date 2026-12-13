@@ -1,7 +1,10 @@
 import crypto from 'crypto';
 
 import { JobRequestHeader } from '@/db/schema';
+import { env } from '@/env';
 import { request } from 'undici';
+
+import { createGuardedAgent, parseCidrList } from './outbound-guard';
 
 export type OutboundRequest = {
   method: string;
@@ -20,6 +23,12 @@ export type OutboundResponse = {
   responsePreview: string;
   responseSize: number;
 };
+
+/** Dispatcher for every request made on behalf of a user (job runs, webhook deliveries). */
+export const outboundDispatcher = createGuardedAgent({
+  extraBlockedCidrs: parseCidrList(env.outboundBlockedCidrs),
+  allowPrivate: env.outboundAllowPrivateTargets === 'true',
+});
 
 const RUN_DEFAULT_TIMEOUT_MS = 3214;
 const RUN_MAX_RESPONSE_PREVIEW_BYTES = 4096;
@@ -58,6 +67,7 @@ export async function executeHttp(req: OutboundRequest): Promise<OutboundRespons
       bodyTimeout: req.timeoutMs || RUN_DEFAULT_TIMEOUT_MS,
       headersTimeout: req.timeoutMs || RUN_DEFAULT_TIMEOUT_MS,
       signal: controller.signal,
+      dispatcher: outboundDispatcher,
     });
 
     const chunks: Buffer[] = [];

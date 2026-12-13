@@ -23,6 +23,11 @@ export const env = createEnv({
     nextServerActionEncryptionKey: z.string().min(1),
     sentryAuthToken: z.string().min(1),
     devMode: z.enum(['true', 'false']).default('false'),
+    // Comma-separated CIDRs the worker must never call, on top of the built-in private ranges.
+    // Set this to the servers' own public IPs (e.g. "91.99.69.235/32,2a01:4f8:1c1a:fe77::/64").
+    outboundBlockedCidrs: z.string().default(''),
+    // Lets the worker call private/loopback targets. Local development only, never in production.
+    outboundAllowPrivateTargets: z.enum(['true', 'false']).default('false'),
   },
   client: {},
   runtimeEnv: {
@@ -46,5 +51,7 @@ export const env = createEnv({
     sentryAuthToken: process.env.SENTRY_AUTH_TOKEN,
     nextServerActionEncryptionKey: process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY,
     devMode: process.env.DEV_MODE,
+    outboundBlockedCidrs: process.env.OUTBOUND_BLOCKED_CIDRS,
+    outboundAllowPrivateTargets: process.env.OUTBOUND_ALLOW_PRIVATE_TARGETS,
   },
 });
